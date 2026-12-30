@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>BonnyRapid Delivery · Despacho, GPS y Control</title>
+
+  <!-- PWA / Android / iPhone -->
+  <meta name="theme-color" content="#07111a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="BonnyRapid" />
+  <link rel="apple-touch-icon" href="./fondo.jpeg" />
+
+  <style>
+    :root {
+      --navy: #07111a;
+      --gold: #F59E0B;
+      --orange: #F97316;
+      --mint: #86efac;
+      --cyan: #38BDF8;
+      --glass: rgba(7, 17, 26, 0.80);
+      --border: rgba(255, 255, 255, 0.14);
+      --text: #F8FAFC;
+      --muted: #CBD5E1;
+      --ok: #34D399;
+      --warn: #FBBF24;
+      --danger: #F87171;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; width: 100%; overflow-x: hidden; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at top center, rgba(16, 42, 39, 0.72), rgba(5, 10, 16, 0.96)),
+        url('./fondo.jpeg') center center / contain no-repeat,
+        #05080c;
+      padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom);
+    }
+    .hidden { display: none !important; }
+    .wrap { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; padding: 14px 0 28px; }
+    .card {
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-top: 1px solid rgba(249, 115, 22, 0.35);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-logo {
+      width: 54px; height: 54px; border-radius: 14px; object-fit: cover;
+      border: 1px solid rgba(134, 239, 172, 0.35); background: #000;
+    }
+    .auth-logo {
+      width: 128px; height: 128px; border-radius: 26px; object-fit: cover;
+      display: block; margin: 0 auto 12px;
+      border: 2px solid rgba(249, 115, 22, 0.45);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+      background: #000;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 12px 0; }
+    .kpi { background: rgba(4, 9, 14, 0.65); border: 1px solid var(--border); border-radius: 14px; padding: 12px; }
+    .kpi span { font-size: 0.78rem; color: var(--muted); }
+    .kpi strong { display: block; font-size: 1.5rem; color: var(--gold); margin-top: 2px; }
+    h1, h2, h3 { margin: 0 0 6px; }
+    h1 { font-size: 1.35rem; font-weight: 900; letter-spacing: 0.02em; }
+    h1 span { color: var(--orange); }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin: 8px 0 4px; font-weight: 600; }
+    input, select, textarea {
+      width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border);
+      background: rgba(4, 9, 14, 0.85); color: var(--text); font-size: 16px; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--orange); }
+    .btn {
+      border: 0; border-radius: 12px; padding: 10px 14px; min-height: 44px; font-weight: 800;
+      cursor: pointer; background: linear-gradient(135deg, var(--orange), var(--gold)); color: #09111e;
+      text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .btn-sm { min-height: 36px; padding: 6px 10px; font-size: 0.78rem; border-radius: 8px; }
+    .btn-ghost { background: rgba(255,255,255,0.08); color: var(--text); border: 1px solid var(--border); }
+    .btn-ok { background: rgba(52,211,153,0.2); color: var(--ok); border: 1px solid rgba(52,211,153,0.45); }
+    .btn-warn { background: rgba(251,191,36,0.2); color: var(--warn); border: 1px solid rgba(251,191,36,0.45); }
+    .btn-danger { background: rgba(248,113,113,0.2); color: var(--danger); border: 1px solid rgba(248,113,113,0.45); }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; min-width: 640px; }
+    th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+    th { color: var(--muted); font-size: 0.74rem; text-transform: uppercase; }
+    .pill { padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 800; background: rgba(56,189,248,0.16); color: #bae6fd; }
+    .msg { font-size: 0.85rem; color: var(--warn); min-height: 20px; margin-top: 8px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="card row">
+      <div class="brand">
+        <img src="./fondo.jpeg" alt="BonnyRapid Delivery" class="brand-logo" />
+        <div>
+          <h1>Bonny<span>Rapid</span> Delivery</h1>
+          <small style="color:var(--muted)">Logística, Despacho y GPS · Mérida</small>
+        </div>
+      </div>
+      <div id="sessionBar" class="row hidden">
+        <span id="roleBadge" class="pill"></span>
+        <span id="userLabel" style="font-size:0.85rem"></span>
+        <button id="logoutBtn" class="btn btn-sm btn-danger" type="button">Salir</button>
+      </div>
+    </header>
+
+    <!-- LOGIN / REGISTRO -->
+    <section id="authCard" class="card" style="max-width:520px;width:100%;margin:0 auto;">
+      <img src="./fondo.jpeg" alt="Logo BonnyRapid" class="auth-logo" />
+      <div class="tabs" style="margin-bottom:12px;">
+        <button id="tabLogin" class="btn" style="flex:1" type="button">Iniciar sesión</button>
+        <button id="tabReg" class="btn btn-ghost" style="flex:1" type="button">Solicitar registro</button>
+      </div>
+
+      <form id="loginForm">
+        <label>Correo electrónico</label>
+        <input id="loginEmail" type="email" autocomplete="email" required />
+        <label>Contraseña</label>
+        <input id="loginPass" type="password" autocomplete="current-password" required />
+        <button class="btn" style="width:100%;margin-top:12px" type="submit">Entrar</button>
+      </form>
+
+      <form id="regForm" class="hidden">
+        <div class="grid-2">
+          <div><label>Nombre completo</label><input id="regName" required /></div>
+          <div><label>Teléfono (WhatsApp)</label><input id="regPhone" type="tel" inputmode="tel" required /></div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label>Rol solicitado</label>
+            <select id="regRole">
+              <option value="client">Cliente / Usuario</option>
+              <option value="courier">Motorizado</option>
+              <option value="dispatcher">Despachador</option>
+            </select>
+          </div>
+          <div><label>Zona / Sector</label><input id="regZone" placeholder="Ej. Milla, Centro, Ejido" required /></div>
+        </div>
+        <label>Correo electrónico</label>
+        <input id="regEmail" type="email" autocomplete="email" required />
+        <label>Contraseña</label>
+        <input id="regPass" type="password" minlength="4" autocomplete="new-password" required />
+        <button class="btn" style="width:100%;margin-top:12px" type="submit">Enviar solicitud</button>
+      </form>
+      <div id="authMsg" class="msg"></div>
+    </section>
+
+    <!-- APP -->
+    <section id="appCard" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+      <nav id="roleTabs" class="card tabs"></nav>
+
+      <div id="pendingBox" class="card hidden" style="text-align:center;">
+        <h2>Solicitud pendiente de aprobación</h2>
+        <p style="color:var(--muted)">El administrador maestro debe aprobar tu cuenta antes de operar.</p>
+        <button id="recheckBtn" class="btn" type="button">Revisar estado en nube</button>
+      </div>
+
+      <!-- ADMIN: CONTROL MAESTRO -->
+      <div id="viewAdmin" class="card hidden">
+        <h2>Panel de Control Maestro</h2>
+        <div class="kpis">
+          <div class="kpi"><span>Solicitudes</span><strong id="kUsers">0</strong></div>
+          <div class="kpi"><span>Pendientes</span><strong id="kPending">0</strong></div>
+          <div class="kpi"><span>Motorizados GPS</span><strong id="kCouriers">0</strong></div>
+          <div class="kpi"><span>Pedidos</span><strong id="kOrders">0</strong></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Nombre</th><th>Rol</th><th>Zona</th><th>Teléfono</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <tbody id="usersTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- DESPACHADOR -->
+      <div id="viewDispatcher" class="card hidden">
+        <h2>Despacho y GPS en Vivo</h2>
+        <div class="grid-2" style="margin-bottom:12px;">
+          <div class="kpi">
+            <span>Motorizados activos (GPS)</span>
+            <div id="gpsList" style="font-size:0.84rem;margin-top:6px;">Sin señal aún.</div>
+          </div>
+          <div class="kpi">
+            <span>Acciones rápidas</span>
+            <div class="row" style="margin-top:8px;">
+              <button id="exportJsonBtn" class="btn btn-sm btn-ghost" type="button">Exportar JSON</button>
+              <button id="refreshAllBtn" class="btn btn-sm" type="button">Sincronizar</button>
+            </div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Categoría</th><th>Origen → Destino</th><th>Estado</th><th>Motorizado</th><th>Asignar</th></tr></thead>
+            <tbody id="dispatchTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- MOTORIZADO -->
+      <div id="viewCourier" class="card hidden">
+        <div class="row">
+          <h2>Portal Motorizado · GPS</h2>
+          <button id="toggleGpsBtn" class="btn btn-ok" type="button">Activar GPS</button>
+        </div>
+        <p id="gpsStatus" class="msg" style="text-align:left;">GPS detenido.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Servicio</th><th>Direcciones</th><th>Estado</th><th>Acción</th></tr></thead>
+            <tbody id="courierTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- CLIENTE -->
+      <div id="viewClient" class="card hidden">
+        <h2>Solicitar Servicio BonnyRapid</h2>
+        <form id="orderForm" class="grid-2">
+          <div>
+            <label>Categoría</label>
+            <select id="ordCat">
+              <option value="delivery">Delivery</option>
+              <option value="mandados">Mandados</option>
+              <option value="transporte">Transporte</option>
+              <option value="sazón criollo">Sazón Criollo</option>
+            </select>
+          </div>
+          <div><label>Tarifa estimada (USD)</label><input id="ordPrice" type="number" step="0.5" value="3.00" /></div>
+          <div><label>Dirección de recogida</label><input id="ordOrigin" required /></div>
+          <div><label>Dirección de entrega</label><input id="ordDest" required /></div>
+          <div style="grid-column:1/-1"><button class="btn" style="width:100%" type="submit">Enviar pedido</button></div>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Conectado a tu proyecto Supabase (tablas br_profiles, br_orders, br_courier_locations)
+    const SUPABASE_URL = 'https://zdraezmftxzzjdkzmpsh.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_87mX5yN9GRGJ6XadwtUC9Q_ZIToHZ4f';
+    const ADMIN_EMAIL = 'proyectocarache@gmail.com';
+    const ADMIN_PASS = '1974+';
+
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    let session = JSON.parse(sessionStorage.getItem('br_session') || 'null');
+    let watchId = null;
+
+    async function sb(path, opt = {}) {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+        ...opt,
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json',
+          Prefer: 'return=representation',
+          ...(opt.headers || {})
+        }
+      });
+      if (!res.ok) throw new Error(await res.text());
+      return res.status === 204 ? [] : res.json();
+    }
+
+    async function sha256(t) {
+      const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+      return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+    }
+
+    $('tabLogin').onclick = () => {
+      $('loginForm').classList.remove('hidden'); $('regForm').classList.add('hidden');
+      $('tabLogin').classList.remove('btn-ghost'); $('tabReg').classList.add('btn-ghost');
+      $('authMsg').textContent = '';
+    };
+    $('tabReg').onclick = () => {
+      $('regForm').classList.remove('hidden'); $('loginForm').classList.add('hidden');
+      $('tabReg').classList.remove('btn-ghost'); $('tabLogin').classList.add('btn-ghost');
+      $('authMsg').textContent = '';
+    };
+
+    $('regForm').onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const email = $('regEmail').value.trim().toLowerCase();
+        await sb('br_profiles', {
+          method: 'POST',
+          body: JSON.stringify({
+            full_name: $('regName').value.trim(),
+            phone: $('regPhone').value.trim(),
+            role: $('regRole').value,
+            zone: $('regZone').value.trim(),
+            email,
+            pass_hash: await sha256($('regPass').value),
+            status: 'pending',
+            active_gps: false
+          })
+        });
+        session = { email, role: $('regRole').value };
+        sessionStorage.setItem('br_session', JSON.stringify(session));
+        $('authMsg').textContent = 'Solicitud enviada. Esperando aprobación.';
+        renderApp();
+      } catch (err) { $('authMsg').textContent = err.message; }
+    };
+
+    $('loginForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const email = $('loginEmail').value.trim().toLowerCase();
+      const pass = $('loginPass').value;
+      if (email === ADMIN_EMAIL && pass === ADMIN_PASS) {
+        session = { email, role: 'admin', status: 'approved', full_name: 'Administrador Maestro' };
+        sessionStorage.setItem('br_session', JSON.stringify(session));
+        return renderApp();
+      }
+      try {
+        const hash = await sha256(pass);
+        const rows = await sb(`br_profiles?email=eq.${encodeURIComponent(email)}&pass_hash=eq.${hash}&select=*`);
+        if (!rows.length) return ($('authMsg').textContent = 'Credenciales inválidas.');
+        session = rows[0];
+        sessionStorage.setItem('br_session', JSON.stringify(session));
+        renderApp();
+      } catch (err) { $('authMsg').textContent = err.message; }
+    };
+
+    $('logoutBtn').onclick = () => {
+      stopGps();
+      sessionStorage.removeItem('br_session');
+      session = null;
+      renderApp();
+    };
+    $('recheckBtn').onclick = renderApp;
+    $('refreshAllBtn').onclick = renderViews;
+
+    function stopGps() {
+      if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+      $('toggleGpsBtn').textContent = 'Activar GPS';
+      $('gpsStatus').textContent = 'GPS detenido.';
+    }
+
+    $('toggleGpsBtn').onclick = () => {
+      if (watchId !== null) return stopGps();
+      if (!navigator.geolocation) return ($('gpsStatus').textContent = 'Este dispositivo no soporta GPS.');
+      $('toggleGpsBtn').textContent = 'Detener GPS';
+      watchId = navigator.geolocation.watchPosition(async (pos) => {
+        const { latitude: lat, longitude: lng, speed } = pos.coords;
+        $('gpsStatus').textContent = `GPS activo: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+        try {
+          await sb('br_courier_locations', {
+            method: 'POST',
+            body: JSON.stringify({ courier_email: session.email, lat, lng, speed: speed || 0 })
+          });
+        } catch {}
+      }, (err) => { $('gpsStatus').textContent = 'Error GPS: ' + err.message; }, { enableHighAccuracy: true, maximumAge: 5000 });
+    };
+
+    $('orderForm').onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        await sb('br_orders', {
+          method: 'POST',
+          body: JSON.stringify({
+            client_email: session.email,
+            category: $('ordCat').value,
+            price_usd: Number($('ordPrice').value || 0),
+            origin: $('ordOrigin').value.trim(),
+            destination: $('ordDest').value.trim(),
+            status: 'pendiente',
+            courier_email: ''
+          })
+        });
+        e.target.reset();
+        alert('Pedido enviado a despacho.');
+        renderViews();
+      } catch (err) { alert(err.message); }
+    };
+
+    $('exportJsonBtn').onclick = async () => {
+      const [profiles, orders, locations] = await Promise.all([
+        sb('br_profiles?select=*'),
+        sb('br_orders?select=*'),
+        sb('br_courier_locations?select=*')
+      ]);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ profiles, orders, locations }, null, 2)], { type: 'application/json' }));
+      a.download = 'bonnyrapid-respaldo.json';
+      a.click();
+    };
+
+    function showTab(name) {
+      ['viewAdmin', 'viewDispatcher', 'viewCourier', 'viewClient'].forEach(id => $(id).classList.add('hidden'));
+      $(name).classList.remove('hidden');
+      renderViews();
+    }
+
+    async function renderApp() {
+      if (!session) {
+        $('authCard').classList.remove('hidden');
+        $('appCard').classList.add('hidden');
+        $('sessionBar').classList.add('hidden');
+        return;
+      }
+      $('authCard').classList.add('hidden');
+      $('appCard').classList.remove('hidden');
+      $('sessionBar').classList.remove('hidden');
+
+      if (session.role !== 'admin') {
+        try {
+          const rows = await sb(`br_profiles?email=eq.${encodeURIComponent(session.email)}&select=*`);
+          if (rows.length) { session = rows[0]; sessionStorage.setItem('br_session', JSON.stringify(session)); }
+        } catch {}
+      }
+
+      $('roleBadge').textContent = (session.role || 'client').toUpperCase();
+      $('userLabel').textContent = session.full_name || session.email;
+
+      if (session.role !== 'admin' && session.status !== 'approved') {
+        $('pendingBox').classList.remove('hidden');
+        $('roleTabs').classList.add('hidden');
+        ['viewAdmin', 'viewDispatcher', 'viewCourier', 'viewClient'].forEach(id => $(id).classList.add('hidden'));
+        return;
+      }
+      $('pendingBox').classList.add('hidden');
+      $('roleTabs').classList.remove('hidden');
+
+      const allowed = session.role === 'admin'
+        ? [['viewAdmin', 'Control Maestro'], ['viewDispatcher', 'Despacho GPS'], ['viewCourier', 'Motorizado'], ['viewClient', 'Cliente']]
+        : session.role === 'dispatcher'
+          ? [['viewDispatcher', 'Despacho GPS'], ['viewCourier', 'Motorizado']]
+          : session.role === 'courier'
+            ? [['viewCourier', 'Motorizado']]
+            : [['viewClient', 'Pedir Servicio']];
+
+      $('roleTabs').innerHTML = allowed.map(([id, label], i) =>
+        `<button class="btn btn-sm ${i ? 'btn-ghost' : ''}" onclick="showTab('${id}')">${label}</button>`
+      ).join('');
+      showTab(allowed[0][0]);
+    }
+
+    async function renderViews() {
+      const [users, orders, locs] = await Promise.all([
+        sb('br_profiles?order=created_at.desc&select=*'),
+        sb('br_orders?order=created_at.desc&select=*'),
+        sb('br_courier_locations?order=created_at.desc&limit=100&select=*')
+      ]);
+
+      $('kUsers').textContent = users.length;
+      $('kPending').textContent = users.filter(u => u.status === 'pending').length;
+      $('kCouriers').textContent = new Set(locs.map(l => l.courier_email)).size;
+      $('kOrders').textContent = orders.length;
+
+      $('usersTbody').innerHTML = users.map(u => `
+        <tr>
+          <td><strong>${esc(u.full_name)}</strong></td>
+          <td>${esc(u.role)}</td>
+          <td>${esc(u.zone)}</td>
+          <td>${esc(u.phone)}</td>
+          <td>${esc(u.status)}</td>
+          <td>
+            <button class="btn btn-sm btn-ok" onclick="setStatus('${u.id}','approved')">Aprobar</button>
+            <button class="btn btn-sm btn-warn" onclick="setStatus('${u.id}','rejected')">Suspender</button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="6">Sin solicitudes aún.</td></tr>';
+
+      const couriers = users.filter(u => u.role === 'courier' && u.status === 'approved');
+      $('dispatchTbody').innerHTML = orders.map(o => `
+        <tr>
+          <td>${esc(o.category)}</td>
+          <td>${esc(o.origin)} → ${esc(o.destination)}</td>
+          <td>${esc(o.status)}</td>
+          <td>${esc(o.courier_email || 'Sin asignar')}</td>
+          <td>
+            <select onchange="assignOrder('${o.id}', this.value)">
+              <option value="">Asignar...</option>
+              ${couriers.map(c => `<option value="${esc(c.email)}" ${c.email === o.courier_email ? 'selected' : ''}>${esc(c.full_name)}</option>`).join('')}
+            </select>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="5">Sin pedidos aún.</td></tr>';
+
+      const latestLoc = {};
+      locs.forEach(l => { if (!latestLoc[l.courier_email]) latestLoc[l.courier_email] = l; });
+      $('gpsList').innerHTML = Object.values(latestLoc).map(l =>
+        `<div>• ${esc(l.courier_email)}: ${Number(l.lat).toFixed(4)}, ${Number(l.lng).toFixed(4)}</div>`
+      ).join('') || 'Sin señal aún.';
+
+      const myOrders = (session?.role === 'admin' || session?.role === 'dispatcher')
+        ? orders
+        : orders.filter(o => o.courier_email === session?.email || !o.courier_email);
+
+      $('courierTbody').innerHTML = myOrders.map(o => `
+        <tr>
+          <td>${esc(o.category)}</td>
+          <td>${esc(o.origin)} → ${esc(o.destination)}</td>
+          <td>${esc(o.status)}</td>
+          <td>
+            <button class="btn btn-sm btn-ok" onclick="orderStatus('${o.id}','en_camino')">Tomar / En ruta</button>
+            <button class="btn btn-sm" onclick="orderStatus('${o.id}','entregado')">Entregado</button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="4">Sin pedidos asignados.</td></tr>';
+    }
+
+    window.setStatus = async (id, status) => {
+      await sb(`br_profiles?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
+      renderViews();
+    };
+    window.assignOrder = async (id, courier_email) => {
+      await sb(`br_orders?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ courier_email, status: 'asignado' }) });
+      renderViews();
+    };
+    window.orderStatus = async (id, status) => {
+      await sb(`br_orders?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
+      renderViews();
+    };
+
+    renderApp();
+  </script>
+</body>
+</html>
